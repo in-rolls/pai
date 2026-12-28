@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Tabulate PAI scrape coverage: data volume + year-wise and state-wise distribution.
+"""Tabulate PAI collection coverage or released scores (--release).
 
-Computes everything from the on-disk per-block files (DONE.json / FAILED.json and each
+Computes collection summaries from the on-disk per-block files (DONE.json / FAILED.json and each
 block's data_wide.parquet), which are the authoritative current state, not from the
 append-only manifest, which can carry duplicate multi-run rows.
 
 Outputs (also printed as GitHub-flavored Markdown):
     <out>/pai_summary.csv           one row per year (totals + on-disk sizes)
-    <out>/pai_summary_by_state.csv  one row per (year, state)
+    <out>/pai_summary_by_state.csv  collection by year and state
+    <out>/pai_release_by_state.csv  release hierarchy with --release
 
 Usage:
     uv run scripts/data_summary.py [--data-dir data] [--out docs] [--years 2022-2023 2023-2024]
@@ -19,9 +20,12 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import pyarrow.parquet as pq
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pai_common import (  # noqa: E402
     BLOCK_TABLES,
+    CANONICAL_THEME_SLUGS,
     DONE_JSON,
     FAILED_JSON,
     MANIFEST_FAILED,
@@ -176,11 +180,37 @@ def markdown_table(rows: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+def release_rows(release: Path) -> list[dict]:
+    """Group every hierarchy row, including states without any published scores."""
+    table = pq.read_table(
+        release / "pai_gp.parquet", columns=["year", "state", "score_available", OVERALL_COL]
+    )
+    groups = table.group_by(["year", "state"]).aggregate(
+        [("score_available", "sum"), (OVERALL_COL, "mean")]
+    )
+    rows = []
+    for group in groups.sort_by([("year", "ascending"), ("state", "ascending")]).to_pylist():
+        n = group["score_available_sum"]
+        mean = group[f"{OVERALL_COL}_mean"]
+        rows.append(
+            {
+                "year": group["year"],
+                "state": group["state"],
+                "gp_count": n,
+                "score_rows": n * len(CANONICAL_THEME_SLUGS),
+                "mean_overall_pai": round(mean, 2) if mean is not None else "",
+            }
+        )
+    return rows
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Tabulate PAI scrape coverage")
     p.add_argument("--data-dir", default="data")
     p.add_argument("--out", default="docs")
-    p.add_argument("--years", nargs="+", default=YEARS)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--years", nargs="+", default=YEARS)
+    mode.add_argument("--release", action="store_true", help="Summarize the release hierarchy only")
     args = p.parse_args()
 
     data_dir = Path(args.data_dir)
@@ -188,9 +218,16 @@ def main() -> int:
         print(f"Error: data dir not found: {data_dir}", file=sys.stderr)
         return 1
 
-    year_rows, state_rows = build(data_dir, args.years)
-
     out = Path(args.out)
+    if args.release:
+        rows = release_rows(data_dir / "release")
+        write_csv_rows(out / "pai_release_by_state.csv", rows)
+        print(markdown_table(rows))
+        return 0
+
+    year_rows, state_rows = build(data_dir, args.years)
+    if not year_rows:
+        p.error("No collection blocks found. Use --release for the committed data.")
     write_csv_rows(out / "pai_summary.csv", year_rows)
     write_csv_rows(out / "pai_summary_by_state.csv", state_rows)
 

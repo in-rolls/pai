@@ -51,3 +51,24 @@ def test_build_skips_missing_year(tmp_path):
     year_rows, state_rows = data_summary.build(tmp_path, ["2099-2100"])
     assert year_rows == []
     assert state_rows == []
+
+
+def test_published_state_summary_matches_release():
+    import csv
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    release = root / "data/release"
+    coverage = json.loads((release / "MANIFEST.json").read_text())["coverage_by_state"]
+    expected = {
+        (key.split(":")[0], entry["state"]): entry["scored_rows"] for key, entry in coverage.items()
+    }
+    with (root / "docs/pai_release_by_state.csv").open(newline="") as source:
+        rows = list(csv.DictReader(source))
+    assert len(rows) == len(expected)
+    assert {(r["year"], r["state"]): int(r["gp_count"]) for r in rows} == expected
+    assert all(int(r["score_rows"]) == 10 * int(r["gp_count"]) for r in rows)
+    assert rows == [
+        {k: str(v) for k, v in row.items()} for row in data_summary.release_rows(release)
+    ]

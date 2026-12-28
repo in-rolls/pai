@@ -32,7 +32,12 @@ vintages are separate measures, not a panel.
 | T9 Women-friendly | 44 (39 / 0 / 5) | 21 (14 / 3 / 4) |
 | Total theme-indicator rows (distinct ids) | 516 (290 / 3 / 223) (435) | 150 (79 / 3 / 68) (119) |
 
-Full per-state breakdown: [`docs/pai_summary_by_state.csv`](pai_summary_by_state.csv)
+Run `uv run scripts/data_summary.py --release` on the committed Parquet file to
+rebuild the [release summary](pai_release_by_state.csv). Each scored GP has
+equal weight in the state mean. See the [README](../README.md) for the four
+differences in state assignment.
+
+Collection breakdown by portal block (requires local block files or archives): [`docs/pai_summary_by_state.csv`](pai_summary_by_state.csv)
 (year totals: [`docs/pai_summary.csv`](pai_summary.csv)). Regenerate with
 `uv run scripts/data_summary.py`.
 
