@@ -14,7 +14,9 @@ Download the current data and provenance archives from [soodoku/pai on Hugging F
 | [MANIFEST.json](data/release/MANIFEST.json) | Data release | Version, schema, counts, reviewed exceptions, and SHA-256 hashes |
 | [pai_indicators.csv](docs/pai_indicators.csv) | Indicator × theme × PAI vintage | Indicator definitions, numerators, denominators, and source URLs |
 
-The release contains 216,256 scored GPs for 2022–2023 and 259,867 for 2023–2024. Other hierarchy records have no published score. Generated [year summaries](docs/pai_summary.csv) and [state summaries](docs/pai_summary_by_state.csv) give the detailed coverage; the release manifest distinguishes scored and unscored hierarchy rows.
+The release contains 216,256 scored GPs for 2022–2023 and 259,867 for 2023–2024. Other hierarchy records have no published score. The [release summary by state](docs/pai_release_by_state.csv) groups scored GPs by their state in the released hierarchy. The manifest also counts unscored GPs.
+
+The [year](docs/pai_summary.csv) and [state](docs/pai_summary_by_state.csv) collection summaries use the portal's block assignments. In 2022–2023 the release assigns four GPs collected under Chhattisgarh to Gujarat (one), Jharkhand (one) and Madhya Pradesh (two). The national total is unchanged. In both summaries, `score_rows` counts ten score slots per scored GP, including blank values.
 
 The original collection at Harvard Dataverse, [10.7910/DVN/FRUKWS](https://doi.org/10.7910/DVN/FRUKWS), is retained as a historical deposit. Its incomplete tables are superseded by the versioned GitHub/Hugging Face release. That DOI does not identify the current release files.
 
